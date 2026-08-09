@@ -1,120 +1,124 @@
 # V2T
 
-> 本地视频 / 音频转文字工具，基于 Whisper Large-V3，中英双语，原生 macOS 应用。
+[English](README.md) | [简体中文](README.zh-CN.md)
 
-队列式工作流：拖入多个文件 → 自动排队 → 串行转写。完整离线运行，不上传任何文件。
+> A native macOS application for transcribing local video and audio with Whisper Large-V3.
 
-## 特性
+V2T uses a persistent serial queue: drag in multiple files, reorder them, and let the application transcribe each item in sequence. Media files stay on the Mac and are never uploaded.
 
-- 🎯 **效果**：Whisper Large-V3，中英双语 SOTA
-- 🔒 **离线**：模型本地加载，全程零网络请求
-- ⚡ **性能**：CTranslate2 + int8 量化，M 系列 Mac 友好
-- 🧰 **格式**：单次转写同时产出 `.txt` / `.srt` / `.vtt` / `.md`
-- 🪟 **原生**：单文件 `.app`、Dock 图标、系统通知、暗色模式自动切换
-- 📋 **队列**：多文件批量、拖拽重排、状态持久化（关 app 不丢）
-- 🎧 **可读**：完成后内嵌音频播放器，点段落跳转
+## Features
 
-## 技术栈
+- **Whisper Large-V3** for Chinese, English, and automatic language detection.
+- **Offline inference** with faster-whisper, CTranslate2, and CPU int8 quantization.
+- **Four outputs per file**: plain text, SRT, WebVTT, and timestamped Markdown.
+- **Native macOS app** with Dock integration, notifications, and automatic dark mode.
+- **Persistent queue** with multi-file import, drag reordering, and recovery after restart.
+- **Built-in playback** so completed segments can jump to their timestamp in the source media.
 
-| 层 | 技术 |
-|---|---|
-| ASR 模型 | [Whisper Large-V3](https://huggingface.co/openai/whisper-large-v3) |
-| 推理引擎 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (CTranslate2) |
-| 音视频处理 | ffmpeg / ffprobe |
-| 桌面壳 | [pywebview](https://pywebview.flowrl.com/) (WKWebView) |
-| 前端 | 原生 HTML / CSS / JS（零依赖） |
-| 打包 | py2app |
+## Technology
 
-## 安装
+| Layer | Technology |
+| --- | --- |
+| ASR model | [Whisper Large-V3](https://huggingface.co/openai/whisper-large-v3) |
+| Inference | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) and CTranslate2 |
+| Media processing | ffmpeg and ffprobe |
+| Desktop shell | [pywebview](https://pywebview.flowrl.com/) with WKWebView |
+| Interface | Plain HTML, CSS, and JavaScript |
+| Packaging | py2app |
 
-### 1. 系统依赖
+## Requirements
+
+- macOS
+- Python 3.9 or newer
+- ffmpeg
+- Approximately 4 GB of memory while transcribing
+- Approximately 3 GB of disk space for the Large-V3 model
+
+## Installation
+
+### 1. Install ffmpeg
 
 ```bash
 brew install ffmpeg
 ```
 
-需要 Python 3.9+（macOS 自带即可）。
-
-### 2. 项目依赖
+### 2. Clone and set up Python
 
 ```bash
 git clone https://github.com/realruian/v2t.git
 cd v2t
-bash setup.sh        # 创建 .venv 并安装 faster-whisper / pywebview
+bash setup.sh
 ```
 
-### 3. 模型
+The setup script creates `.venv` and installs faster-whisper and pywebview.
 
-二选一：
+### 3. Download the model
 
-**A. 自动下载**（首次启动时）：~3GB，从 HuggingFace 直连，国内可能慢。
-
-**B. 手动下载到本地目录**（推荐国内用户）：
-```bash
-bash download_model.sh   # 走 hf-mirror.com 镜像，~3GB
-```
-下载后会放到 `models/large-v3/`，启动时自动识别本地模型，无需联网。
-
-### 4. 打包成 .app
+V2T can download the model on first use. For users who prefer the `hf-mirror.com` mirror:
 
 ```bash
-bash build_app.sh        # alias 模式，30 秒；产物在 dist/V2T.app
-# 或：
-bash build_app.sh standalone   # 完整独立包（约 5-15 分钟，可分享）
+bash download_model.sh
 ```
 
-把 `dist/V2T.app` 拖到 `/Applications/` 或 Dock，双击即开。
+The local model is stored under `models/large-v3/` and is detected automatically.
 
-## 使用
+### 4. Build the application
 
-1. 拖入音视频文件（支持多选） → 自动加入队列
-2. 选语言（默认自动识别）+ 输出目录
-3. 队列自动开始，每个文件转写完后自动接力下一个
-4. 完成项点击展开 → 内嵌播放器 + 段落点击跳转 + 复制 / 导出
-
-## 性能参考（Apple Silicon）
-
-- M4 Pro：1 小时音频约 5–15 分钟
-- 内存：~4GB
-- 模式：CPU + int8（Apple Silicon 上 Metal 路径兼容性弱，CPU int8 反而最稳）
-
-## 输出格式
-
+```bash
+bash build_app.sh
 ```
+
+The default alias build is fast but depends on the repository and its virtual environment. Create a portable bundle with:
+
+```bash
+bash build_app.sh standalone
+```
+
+The app is written to `dist/V2T.app`.
+
+## Usage
+
+1. Drag one or more audio or video files into the window.
+2. Choose a language or automatic detection and select an output directory.
+3. Let the queue process each item in sequence.
+4. Expand a completed item to play audio, jump between timestamped segments, copy text, or open exported files.
+
+## Performance reference
+
+On an Apple Silicon M4 Pro, one hour of audio typically takes about 5–15 minutes with CPU int8 inference. Actual time depends on the media, language, and machine.
+
+## Output
+
+```text
 output_dir/
-├── filename.txt   # 纯文本
-├── filename.srt   # 视频字幕
-├── filename.vtt   # Web 字幕
-└── filename.md    # 带时间戳的 Markdown
+├── filename.txt
+├── filename.srt
+├── filename.vtt
+└── filename.md
 ```
 
-## 项目结构
-
-```
-v2t/
-├── app.py            # pywebview 主程序 + JS API bridge
-├── transcribe.py     # faster-whisper 封装 + 输出格式化
-├── setup_app.py      # py2app 配置
-├── make_icon.py      # 图标生成器
-├── build_app.sh      # 打包脚本
-├── setup.sh          # 依赖安装
-├── download_model.sh # 镜像下载模型
-├── icon.icns
-└── web/              # 前端
-    ├── index.html
-    ├── style.css
-    └── app.js
-```
-
-## 开发
-
-不通过 .app 直接运行（开发调试）：
+## Development
 
 ```bash
 source .venv/bin/activate
 python app.py
+
+node --check web/app.js
+python3 -c "import ast; ast.parse(open('app.py').read()); ast.parse(open('transcribe.py').read())"
+```
+
+## Repository layout
+
+```text
+app.py            pywebview application and JavaScript API bridge
+transcribe.py     faster-whisper wrapper and output formatting
+setup_app.py      py2app configuration
+build_app.sh      alias and standalone packaging
+setup.sh          virtual-environment setup
+download_model.sh mirrored model download
+web/              queue interface and state machine
 ```
 
 ## License
 
-MIT
+[MIT](LICENSE)
